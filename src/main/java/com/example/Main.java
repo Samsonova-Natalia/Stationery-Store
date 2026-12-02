@@ -32,29 +32,38 @@ public class Main {
             System.out.println("Создан admin с ID: " + admin.getId());
             System.out.println("Создан manager с ID: " + manager.getId());
 
+            // Выводим всех пользователей
             System.out.println("\n=== Все пользователи ===");
             List<User> allUsers = userService.findAllUsers();
             for (User user : allUsers) {
                 System.out.println(user);
             }
 
+            // Ищем по ID
             System.out.println("\n=== Поиск по ID = 1 ===");
             userService.findUserById(1L).ifPresentOrElse(
                     user -> System.out.println("Найден: " + user),
                     () -> System.out.println("Пользователь с ID 1 не найден")
             );
 
+            // Ищем по роли
             System.out.println("\n=== Пользователи с ролью CUSTOMER ===");
             List<User> customers = userService.findUsersByRole(UserRole.CUSTOMER);
             for (User user : customers) {
                 System.out.println(user);
             }
 
+            // ⚠️ ВАЖНО: сначала ОБНОВЛЯЕМ, потом УДАЛЯЕМ (а не наоборот!)
             System.out.println("\n=== Обновление пользователя с ID = 1 ===");
-            User updatedAdmin = new AdminUser("admin_ivan_updated", "new_admin@shop.com", "HR Department");
-            userService.updateUser(1L, updatedAdmin);
-            userService.findUserById(1L).ifPresent(u -> System.out.println("После обновления: " + u));
+            try {
+                User updatedAdmin = new AdminUser("admin_ivan_updated", "new_admin@shop.com", "HR Department");
+                User result = userService.updateUser(1L, updatedAdmin);
+                System.out.println("После обновления: " + result);
+            } catch (RuntimeException e) {
+                System.out.println("Ошибка при обновлении: " + e.getMessage());
+            }
 
+            // И только теперь удаляем
             System.out.println("\n=== Удаление пользователя с ID = 1 ===");
             userService.deleteUser(1L);
 
@@ -63,6 +72,9 @@ public class Main {
             for (User user : allUsers) {
                 System.out.println(user);
             }
+
+            System.out.println("\n=== Приложение запущено и готово принимать HTTP-запросы ===");
+            System.out.println("Откройте в браузере: http://localhost:8080/api/users");
         };
     }
 }
