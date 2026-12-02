@@ -3,20 +3,21 @@ package com.example.stationerystore.service;
 import com.example.stationerystore.model.User;
 import com.example.stationerystore.model.UserRole;
 import java.util.List;
+import java.util.Optional;
 
 public interface UserService {
 
-    void addUser(User user);
+    User createUser(User user);
 
-    User findUserById(Long id);
+    Optional<User> findUserById(Long id);
 
     List<User> findAllUsers();
 
     void deleteUser(Long id);
 
-    void updateUser(User user);
+    User updateUser(Long id, User updatedUser);
 
     List<User> findUsersByRole(UserRole role);
 
-    User findUserByUsername(String username);
+    Optional<User> findUserByUsername(String username);
 }

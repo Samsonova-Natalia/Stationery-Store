@@ -5,69 +5,121 @@ import com.example.stationerystore.model.CustomerUser;
 import com.example.stationerystore.model.ManagerUser;
 import com.example.stationerystore.model.User;
 import com.example.stationerystore.model.UserRole;
+import com.example.stationerystore.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
 
+    @Mock
+    private UserRepository userRepository;
+
+    @InjectMocks
     private UserServiceImpl userService;
+
+    private AdminUser testAdmin;
+    private CustomerUser testCustomer;
 
     @BeforeEach
     void setUp() {
-        userService = new UserServiceImpl();
+        testAdmin = new AdminUser("admin_ivan", "admin@shop.com", "IT Department");
+        testAdmin.setId(1L); // В тестах id задаём вручную для удобства
+
+        testCustomer = new CustomerUser("customer_anna", "anna@mail.com", 100);
+        testCustomer.setId(2L);
     }
 
     @Test
-    void testAddUser() {
-        User admin = new AdminUser(1L, "admin_ivan", "admin@shop.com", "IT");
+    void testCreateUser() {
+        when(userRepository.save(any(User.class))).thenReturn(testAdmin);
 
-        userService.addUser(admin);
+        User result = userService.createUser(testAdmin);
 
-        User found = userService.findUserById(1L);
-        assertNotNull(found, "Пользователь должен быть найден");
-        assertEquals("admin_ivan", found.getUsername(), "Имена должны совпадать");
-        assertEquals(UserRole.ADMIN, found.getRole(), "Роль должна быть ADMIN");
+        assertNotNull(result);
+        assertEquals("admin_ivan", result.getUsername());
+        assertEquals(1L, result.getId());
+
+        verify(userRepository, times(1)).save(any(User.class));
     }
 
     @Test
-    void testFindUsersByRole() {
-        userService.addUser(new AdminUser(1L, "admin1", "a@shop.com", "IT"));
-        userService.addUser(new CustomerUser(2L, "cust1", "c@shop.com", 100));
-        userService.addUser(new CustomerUser(3L, "cust2", "c2@shop.com", 200));
-        userService.addUser(new ManagerUser(4L, "mgr1", "m@shop.com", "Store1"));
+    void testFindUserById() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testAdmin));
 
-        List<User> customers = userService.findUsersByRole(UserRole.CUSTOMER);
+        Optional<User> result = userService.findUserById(1L);
 
-        assertEquals(2, customers.size(), "Должно быть найдено 2 покупателя");
-        for (User user : customers) {
-            assertEquals(UserRole.CUSTOMER, user.getRole());
-        }
+        assertTrue(result.isPresent());
+        assertEquals("admin_ivan", result.get().getUsername());
+    }
+
+    @Test
+    void testFindUserByIdNotFound() {
+        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+
+        Optional<User> result = userService.findUserById(999L);
+
+        assertFalse(result.isPresent());
+    }
+
+    @Test
+    void testFindAllUsers() {
+        List<User> userList = Arrays.asList(testAdmin, testCustomer);
+        when(userRepository.findAll()).thenReturn(userList);
+
+        List<User> result = userService.findAllUsers();
+
+        assertEquals(2, result.size());
+        verify(userRepository, times(1)).findAll();
     }
 
     @Test
     void testDeleteUser() {
-        userService.addUser(new AdminUser(1L, "admin1", "a@shop.com", "IT"));
         userService.deleteUser(1L);
 
-        User found = userService.findUserById(1L);
-        assertNull(found, "Пользователь должен быть удален (вернуть null)");
+        verify(userRepository, times(1)).deleteById(1L);
+    }
 
-        List<User> allUsers = userService.findAllUsers();
-        assertEquals(0, allUsers.size(), "Список пользователей должен быть пуст");
+    @Test
+    void testFindUsersByRole() {
+        List<User> customers = Arrays.asList(testCustomer);
+        when(userRepository.findByRole(UserRole.CUSTOMER)).thenReturn(customers);
+
+        List<User> result = userService.findUsersByRole(UserRole.CUSTOMER);
+
+        assertEquals(1, result.size());
+        assertEquals(UserRole.CUSTOMER, result.get(0).getRole());
+    }
+
+    @Test
+    void testFindUserByUsername() {
+        when(userRepository.findByUsername("admin_ivan")).thenReturn(Optional.of(testAdmin));
+
+        Optional<User> result = userService.findUserByUsername("admin_ivan");
+
+        assertTrue(result.isPresent());
+        assertEquals("admin_ivan", result.get().getUsername());
     }
 
     @Test
     void testUpdateUser() {
-        User admin = new AdminUser(1L, "admin_old", "old@shop.com", "IT");
-        userService.addUser(admin);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testAdmin));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User updatedAdmin = new AdminUser(1L, "admin_new", "new@shop.com", "HR");
-        userService.updateUser(updatedAdmin);
+        User updatedAdmin = new AdminUser("admin_new", "new@shop.com", "HR");
+        User result = userService.updateUser(1L, updatedAdmin);
 
-        User found = userService.findUserById(1L);
-        assertEquals("admin_new", found.getUsername(), "Имя должно обновиться");
-        assertEquals("new@shop.com", found.getEmail(), "Почта должна обновиться");
+        assertEquals("admin_new", result.getUsername());
+        verify(userRepository, times(1)).save(any(User.class));
     }
 }

@@ -1,45 +1,37 @@
 package com.example.stationerystore.model;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "app_users")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "user_type")
+@Getter
+@Setter
+@NoArgsConstructor
 public abstract class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String username;
     private String email;
+
+    @Enumerated(EnumType.STRING)
     private UserRole role;
 
-    public User(Long id, String username, String email, UserRole role){
-        this.id = id;
+    protected User(String username, String email, UserRole role) {
         this.username = username;
         this.email = email;
-        this.role = role;
-    }
-
-    public Long getId(){
-        return id;
-    }
-    public void setId(Long id){
-        this.id = id;
-    }
-    public String getUsername(){
-        return username;
-    }
-    public void setUsername(String username){
-        this.username = username;
-    }
-    public String getEmail(){
-        return email;
-    }
-    public void setEmail(String email){
-        this.email = email;
-    }
-    public UserRole getRole(){
-        return role;
-    }
-    public void setRole(UserRole role){
         this.role = role;
     }
 
     @Override
-    public String toString(){
-        return "User{"+"id"+id+", username='"+username+"\'"+", email='"+email+"\'"+", role="+role+"}";
+    public String toString() {
+        return "User{id=" + id + ", username='" + username + "', email='" + email + "', role=" + role + "}";
     }
 }

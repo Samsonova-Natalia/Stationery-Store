@@ -2,93 +2,57 @@ package com.example.stationerystore.service;
 
 import com.example.stationerystore.model.User;
 import com.example.stationerystore.model.UserRole;
-import java.util.ArrayList;
-import java.util.HashMap;
+import com.example.stationerystore.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
-
+@Service
+@RequiredArgsConstructor // Lombok создаст конструктор для userRepository
 public class UserServiceImpl implements UserService {
 
-    private final List<User> userList = new ArrayList<>();
-
-    private final Map<Long, User> userMap = new HashMap<>();
-
-    private Long nextId = 1L;
+    private final UserRepository userRepository; // Внедрение зависимости (DI)
 
     @Override
-    public void addUser(User user) {
-        if (user.getId() == null) {
-            user.setId(nextId);
-            nextId++;
-        }
-
-        userList.add(user);
-        userMap.put(user.getId(), user);
-
-        System.out.println("Пользователь добавлен: " + user.getUsername());
+    public User createUser(User user) {
+        return userRepository.save(user);
     }
 
     @Override
-    public User findUserById(Long id) {
-        return userMap.get(id);
+    public Optional<User> findUserById(Long id) {
+        return userRepository.findById(id);
     }
 
     @Override
     public List<User> findAllUsers() {
-        return new ArrayList<>(userList);
+        return userRepository.findAll();
     }
 
     @Override
     public void deleteUser(Long id) {
-        User user = userMap.remove(id);
-        if (user != null) {
-            userList.remove(user);
-            System.out.println("Пользователь удален: " + user.getUsername());
-        } else {
-            System.out.println("Пользователь с ID " + id + " не найден");
-        }
+        userRepository.deleteById(id);
     }
 
     @Override
-    public void updateUser(User updatedUser) {
-        if (updatedUser.getId() == null) {
-            System.out.println("Ошибка: ID пользователя не может быть null");
-            return;
-        }
+    public User updateUser(Long id, User updatedUser) {
+        User existingUser = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Пользователь с ID " + id + " не найден"));
 
-        User existingUser = userMap.get(updatedUser.getId());
-        if (existingUser != null) {
-            existingUser.setUsername(updatedUser.getUsername());
-            existingUser.setEmail(updatedUser.getEmail());
-            existingUser.setRole(updatedUser.getRole());
-            System.out.println("Пользователь обновлен: " + existingUser.getUsername());
-        } else {
-            System.out.println("Пользователь с ID " + updatedUser.getId() + " не найден");
-        }
+        existingUser.setUsername(updatedUser.getUsername());
+        existingUser.setEmail(updatedUser.getEmail());
+        existingUser.setRole(updatedUser.getRole());
+
+        return userRepository.save(existingUser);
     }
 
     @Override
     public List<User> findUsersByRole(UserRole role) {
-        List<User> result = new ArrayList<>();
-
-        for (User user : userList) {
-            if (user.getRole() == role) {
-                result.add(user);
-            }
-        }
-
-        return result;
+        return userRepository.findByRole(role);
     }
 
     @Override
-    public User findUserByUsername(String username) {
-        for (User user : userList) {
-            if (user.getUsername() != null && user.getUsername().equals(username)) {
-                return user;
-            }
-        }
-        return null;
+    public Optional<User> findUserByUsername(String username) {
+        return userRepository.findByUsername(username);
     }
 }
