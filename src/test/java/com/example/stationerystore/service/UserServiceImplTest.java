@@ -1,5 +1,9 @@
 package com.example.stationerystore.service;
 
+import com.example.stationerystore.exception.InvalidDataException;
+import com.example.stationerystore.exception.ResourceNotFoundException;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.example.stationerystore.model.AdminUser;
 import com.example.stationerystore.model.CustomerUser;
 import com.example.stationerystore.model.ManagerUser;
@@ -85,6 +89,8 @@ class UserServiceImplTest {
 
     @Test
     void testDeleteUser() {
+        when(userRepository.existsById(1L)).thenReturn(true);
+
         userService.deleteUser(1L);
 
         verify(userRepository, times(1)).deleteById(1L);
@@ -121,5 +127,46 @@ class UserServiceImplTest {
 
         assertEquals("admin_new", result.getUsername());
         verify(userRepository, times(1)).save(any(User.class));
+    }
+
+    @Test
+    void testCreateUserWithEmptyUsernameThrowsException() {
+        User invalidUser = new AdminUser("", "test@test.com", "IT");
+
+        InvalidDataException exception = assertThrows(
+                InvalidDataException.class,
+                () -> userService.createUser(invalidUser)
+        );
+
+        assertEquals("username", exception.getFieldName());
+        assertTrue(exception.getMessage().contains("имя пользователя не может быть пустым"));
+    }
+
+    @Test
+    void testDeleteNonExistentUserThrowsException() {
+        when(userRepository.existsById(999L)).thenReturn(false);
+
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> userService.deleteUser(999L)
+        );
+
+        assertEquals("User", exception.getResourceName());
+        assertEquals("id", exception.getFieldName());
+        assertEquals(999L, exception.getFieldValue());
+    }
+
+    @Test
+    void testUpdateNonExistentUserThrowsException() {
+        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+
+        User updatedUser = new AdminUser("new_name", "new@test.com", "IT");
+
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> userService.updateUser(999L, updatedUser)
+        );
+
+        assertEquals("User", exception.getResourceName());
     }
 }

@@ -24,6 +24,7 @@ public class Main {
         return args -> {
             System.out.println("=== Создание пользователей ===");
 
+            // Создаём пользователей (id сгенерирует база данных)
             User admin = userService.createUser(new AdminUser("admin_ivan", "admin@shop.com", "IT Department"));
             User manager = userService.createUser(new ManagerUser("manager_petr", "manager@shop.com", "Store #1"));
             User customer1 = userService.createUser(new CustomerUser("customer_anna", "anna@mail.com", 100));
@@ -53,7 +54,7 @@ public class Main {
                 System.out.println(user);
             }
 
-            // ⚠️ ВАЖНО: сначала ОБНОВЛЯЕМ, потом УДАЛЯЕМ (а не наоборот!)
+            // ⚠️ ВАЖНО: сначала ОБНОВЛЯЕМ, потом УДАЛЯЕМ (иначе будет ошибка)
             System.out.println("\n=== Обновление пользователя с ID = 1 ===");
             try {
                 User updatedAdmin = new AdminUser("admin_ivan_updated", "new_admin@shop.com", "HR Department");
@@ -65,7 +66,12 @@ public class Main {
 
             // И только теперь удаляем
             System.out.println("\n=== Удаление пользователя с ID = 1 ===");
-            userService.deleteUser(1L);
+            try {
+                userService.deleteUser(1L);
+                System.out.println("Пользователь с ID 1 удалён");
+            } catch (RuntimeException e) {
+                System.out.println("Ошибка при удалении: " + e.getMessage());
+            }
 
             System.out.println("\n=== Все пользователи после удаления ===");
             allUsers = userService.findAllUsers();
@@ -73,8 +79,10 @@ public class Main {
                 System.out.println(user);
             }
 
-            System.out.println("\n=== Приложение запущено и готово принимать HTTP-запросы ===");
+            System.out.println("\n=================================");
+            System.out.println("Приложение запущено и готово принимать HTTP-запросы");
             System.out.println("Откройте в браузере: http://localhost:8080/api/users");
+            System.out.println("=================================\n");
         };
     }
 }

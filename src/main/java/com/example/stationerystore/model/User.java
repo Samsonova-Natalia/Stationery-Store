@@ -1,5 +1,7 @@
 package com.example.stationerystore.model;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,6 +14,17 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.EXISTING_PROPERTY,
+        property = "role",
+        visible = true
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = AdminUser.class, name = "ADMIN"),
+        @JsonSubTypes.Type(value = ManagerUser.class, name = "MANAGER"),
+        @JsonSubTypes.Type(value = CustomerUser.class, name = "CUSTOMER")
+})
 public abstract class User {
 
     @Id
