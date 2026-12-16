@@ -23,6 +23,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UserController.class);
+
     private final UserService userService;
     private final UserServiceImpl userServiceImpl;
 
@@ -40,6 +42,7 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<List<User>> getAllUsers() {
+        log.info("GET /api/users — запрос списка всех пользователей");
         List<User> users = userService.findAllUsers();
         return new ResponseEntity<>(users, HttpStatus.OK);
     }
@@ -52,6 +55,7 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        log.info("DELETE /api/users/{} — запрос на удаление", id);
         userService.deleteUser(id);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

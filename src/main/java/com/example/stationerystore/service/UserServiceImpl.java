@@ -14,10 +14,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UserServiceImpl.class);
+
     private final UserRepository userRepository;
 
     @Override
     public User createUser(User user) {
+        log.info("Создание пользователя: username={}", user.getUsername());
         if (user.getUsername() == null || user.getUsername().trim().isEmpty()) {
             throw new InvalidDataException("username", "имя пользователя не может быть пустым");
         }
@@ -45,6 +48,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void deleteUser(Long id) {
+        log.info("Удаление пользователя с id={}", id);
         if (!userRepository.existsById(id)) {
             throw new ResourceNotFoundException("User", "id", id);
         }
